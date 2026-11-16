@@ -5,15 +5,16 @@ from psychopy import event
 from scipy.stats import norm
 
 from . import PsiMarginal
-from .display import as_display
-from .pleasure_outputs import log_trial, participant_output_dir
-from .psychopy_fun import (
+from ..common.display import as_display
+from ..common.pleasure_outputs import log_trial, participant_output_dir
+from ..common.psychopy_fun import (
     participant_text,
     psycho_stuff,
     run_participant_practice,
+    run_session_intro,
     show_break_review,
 )
-from .stimulation_utils import (
+from ..common.stimulation_utils import (
     check_arousal,
     run_trial,
     update_habituation_vibration,
@@ -44,6 +45,10 @@ def run_threshold(
     """Run habituation trials followed by adaptive Psi thresholding.
 
     practice=False skips the response-key practice after the ready screen.
+
+    The annoyance stage starts the session: instead of a single ready screen
+    it shows the four intro pages (run_session_intro, practice on the keys
+    page), then the first excitement VAS, before the first vibration.
     """
 
     if pattern not in ("pleasure", "annoyance"):
@@ -119,28 +124,46 @@ def run_threshold(
             no_label.text = f"←\n{participant_text('no', language)}"
             yes_label.text = f"→\n{participant_text('yes', language)}"
 
-        from .participant_controls import get_participant_controls
+        from ..common.participant_controls import get_participant_controls
 
         controls = get_participant_controls(win, subject, language)
-        controls.set_context(f"{pattern} threshold", "ready")
-        # Wait for SPACE or ENTER
-        while True:
-            ready_text.draw()
-            controls.draw()
-            win.flip()
-            keys = event.waitKeys(
-                keyList=["space", "return", "escape", "o", "e"]
+        start_rated = False  # excitement VAS at the start already asked
+        if pattern == "annoyance":
+            # First stage of the session: intro pages, then excitement VAS.
+            run_session_intro(
+                display, subject, language=language, task="experiment",
+                practice=(
+                    (lambda: run_participant_practice(
+                        display, subject, language=language, mode=pattern))
+                    if practice else None
+                ),
+                excitement=bool(arousal_every),
+                phase=f"{pattern} threshold instructions",
             )
-            controls.process_keys(keys, fixation=fixation)
-            if "escape" in keys:
-                raise KeyboardInterrupt("Experiment aborted at ready screen.")
-            elif 'space' in keys or 'return' in keys:
-                break
+            # excitement VAS, then "reposition the vibrator on the clitoris"
+            start_rated = check_arousal(
+                display, subject, language, f"{pattern} threshold", 0,
+                ntrials, arousal_every) is not None
+        else:
+            controls.set_context(f"{pattern} threshold", "ready")
+            # Wait for SPACE or ENTER
+            while True:
+                ready_text.draw()
+                controls.draw()
+                win.flip()
+                keys = event.waitKeys(
+                    keyList=["space", "return", "escape", "o", "e"]
+                )
+                controls.process_keys(keys, fixation=fixation)
+                if "escape" in keys:
+                    raise KeyboardInterrupt("Experiment aborted at ready screen.")
+                elif 'space' in keys or 'return' in keys:
+                    break
 
-        if practice:
-            run_participant_practice(
-                display, subject, language=language, mode=pattern
-            )
+            if practice:
+                run_participant_practice(
+                    display, subject, language=language, mode=pattern
+                )
 
         # -----------------------------------------------------
         # HABITUATION: no Psi updates and no threshold records
@@ -208,8 +231,10 @@ def run_threshold(
 
         for i in range(ntrials):
             # excitement VAS + reposition screen at start and every n trials
-            check_arousal(display, subject, language, f"{pattern} threshold",
-                          i, ntrials, arousal_every)
+            # (the start rating is skipped if the intro already asked it)
+            if not (i == 0 and start_rated):
+                check_arousal(display, subject, language, f"{pattern} threshold",
+                              i, ntrials, arousal_every)
 
             vibr = psi.xCurrent # calculate vibration intensity to deliver (I let the algorithm decide the first vibration)
                 

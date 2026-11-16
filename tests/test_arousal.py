@@ -51,7 +51,7 @@ class ArousalTests(unittest.TestCase):
         modules.start()
         self.addCleanup(modules.stop)
         global su
-        su = importlib.import_module("pleasure_experiments.code.stimulation_utils")
+        su = importlib.import_module("pleasure_experiments.code.common.stimulation_utils")
 
     def test_moments_start_every_n_and_end(self):
         moments = [su.arousal_moment(done, 25, 10) for done in range(26)]
@@ -69,7 +69,7 @@ class ArousalTests(unittest.TestCase):
                 with patch.object(su.event, "getKeys", lambda **_k: next(vas_keys)), \
                         patch.object(su.event, "waitKeys", lambda **_k: ["return"]), \
                         patch.object(su, "_wait_with_participant_controls", lambda *_a: None), \
-                        patch("pleasure_experiments.code.participant_controls."
+                        patch("pleasure_experiments.code.common.participant_controls."
                               "get_participant_controls", lambda *_a: FakeControls()), \
                         patch("builtins.print"):
                     rating = su.check_arousal(display, "a1", "it", "final experiment",
@@ -103,7 +103,7 @@ class ArousalTests(unittest.TestCase):
                         patch.object(su.event, "waitKeys",
                                      lambda **_k: self.fail("reposition shown")), \
                         patch.object(su, "_wait_with_participant_controls", lambda *_a: None), \
-                        patch("pleasure_experiments.code.participant_controls."
+                        patch("pleasure_experiments.code.common.participant_controls."
                               "get_participant_controls", lambda *_a: FakeControls()), \
                         patch("builtins.print"):
                     su.check_arousal(display, "a1", "en", "final experiment",

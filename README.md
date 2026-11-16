@@ -65,6 +65,29 @@ The pleasure response is binary (LEFT/RIGHT). A participant who feels pain or
 discomfort can stop with E; the experiment does not ask them to use a separate
 pain/annoyance response key.
 
+## Project layout
+
+```text
+launcher.py                 GUI launcher, main experiment (thresholds -> final experiment)
+duration_pilot_launcher.py  GUI launcher, duration x intensity pilot
+wrapper.py                  terminal entry point, main experiment
+duration_pilot.py           terminal entry point, duration x intensity pilot
+parameters.json             all settings (shared timing + one section per part)
+code/
+  common/            screens, trials, responses, device, outputs, pipeline progress
+  threshold/         annoyance + pleasure thresholds (Psi), safe ceiling
+  final_experiment/  validation, habituation, final trials, full-pipeline runner
+  duration_pilot/    duration x intensity pilot
+  monitoring/        live experimenter monitor (qc_monitor.py) and its plots
+tools/               storyboard.py, visualize_data.py (offline, not needed in a session)
+tests/
+```
+
+Run everything from this folder. The launchers ask for the participant and
+options in dialogs, answer the wrappers' terminal prompts with dialog boxes,
+write a log to `data/sub-<ID>/logs/`, and open the live monitor next to the
+participant window.
+
 ## Setup and run
 
 Install dependencies into the Python environment used for the experiment:
@@ -167,13 +190,28 @@ trial counts and output path can be set with `--annoyance-trials`,
 function, with a 50% response probability exactly at the threshold. This sweep
 is entirely synthetic and does not launch PsychoPy or contact the device.
 
+## Duration x intensity pilot
+
+```bash
+python duration_pilot_launcher.py          # GUI
+python duration_pilot.py [--simulate-device]   # terminal
+```
+
+Every combination of `duration_pilot.intensities` and
+`duration_pilot.durations` in `parameters.json` (default 3 x 3), with
+`trials_per_condition` trials each, fully interleaved, after
+`habituation_trials` habituation trials. Timing and participant settings
+(language, practice, excitement VAS, automatic mode, breaks) are shared with
+the main experiment. Outputs go to `data/sub-<ID>/experiment/` as
+`sub-<ID>_duration_pilot_*`.
+
 ## Visualize recorded data
 
 From this directory, generate participant-wise plots of arousal ratings,
 reported vibration intensity (VAS), and binary annoyance/pain responses:
 
 ```bash
-python visualize_data.py
+python tools/visualize_data.py
 ```
 
 The PNG files are saved in `data/visualizations/`. Each participant has a

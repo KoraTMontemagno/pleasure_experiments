@@ -14,7 +14,7 @@ prompts with dialog boxes:
       manual value
 
 Every run writes a full log to data/sub-<ID>/logs/. The live QC monitor
-(qc_monitor.py) opens in its own window when the participant window opens.
+(code/monitoring/qc_monitor.py) opens in its own window when the participant window opens.
 Simulation mode runs without the vibrator and saves data as sub-sim<ID>.
 """
 import builtins
@@ -35,7 +35,7 @@ from psychopy import gui, visual  # noqa: E402
 from psychopy.gui import qtgui  # noqa: E402
 
 from pleasure_experiments import wrapper  # noqa: E402
-from pleasure_experiments.code import experiment_progress as progress  # noqa: E402
+from pleasure_experiments.code.common import experiment_progress as progress  # noqa: E402
 
 
 class OnTopDlg(gui.Dlg):
@@ -267,8 +267,9 @@ def choose_step(choice, config, last):
 REAL_WINDOW = visual.Window
 
 
-def start_qc_with_window(monitor, subject):
-    """Open the QC monitor (once) just before the participant window opens."""
+def start_qc_with_window(monitor, subject, extra_args=()):
+    """Open the QC monitor (once) just before the participant window opens.
+    extra_args go to qc_monitor.py, e.g. ("--pilot",) for the duration pilot."""
 
     class WindowStartingQC(REAL_WINDOW):
         def __init__(self, *args, **kwargs):
@@ -277,7 +278,8 @@ def start_qc_with_window(monitor, subject):
                 env = dict(os.environ)
                 env.pop("MPLBACKEND", None)  # wrapper sets Agg; the monitor needs a window
                 monitor["process"] = subprocess.Popen(
-                    [sys.executable, str(HERE / "qc_monitor.py"), subject],
+                    [sys.executable, str(HERE / "code" / "monitoring" / "qc_monitor.py"), subject,
+                     *extra_args],
                     cwd=HERE, env=env,
                 )
                 monitor["subject"] = subject

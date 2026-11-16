@@ -5,8 +5,8 @@ real stimulus objects from ``code/psychopy_fun.py`` / ``participant_controls.py`
 and captured from the back buffer.
 
 Usage (from pleasure_experiments/):
-    ~/psychopy_env/bin/python storyboard.py                 # en + it, 1920x1080
-    ~/psychopy_env/bin/python storyboard.py --lang it --size 2560 1440
+    ~/psychopy_env/bin/python tools/storyboard.py                 # en + it, 1920x1080
+    ~/psychopy_env/bin/python tools/storyboard.py --lang it --size 2560 1440
 
 Output: storyboard/storyboard_<lang>.pdf and storyboard/<lang>/<tree>/*.png
 Set --size to the resolution of the lab monitor: the stimuli use pixel units,
@@ -20,7 +20,7 @@ from pathlib import Path
 
 os.environ.setdefault("MPLBACKEND", "Agg")
 
-EXPERIMENT_DIR = Path(__file__).resolve().parent
+EXPERIMENT_DIR = Path(__file__).resolve().parents[1]  # pleasure_experiments/
 sys.path.insert(0, str(EXPERIMENT_DIR.parent))
 
 from PIL import Image, ImageDraw, ImageFont  # noqa: E402
@@ -39,8 +39,8 @@ class _StoryboardWindow(visual.Window):
 
 visual.Window = _StoryboardWindow
 
-from pleasure_experiments.code import psychopy_fun as pf  # noqa: E402
-from pleasure_experiments.code.participant_controls import (  # noqa: E402
+from pleasure_experiments.code.common import psychopy_fun as pf  # noqa: E402
+from pleasure_experiments.code.common.participant_controls import (  # noqa: E402
     get_participant_controls,
 )
 
@@ -162,10 +162,22 @@ class Storyboard:
         prac_src = "psychopy_fun.py run_participant_practice"
         vas_src = "psychopy_fun.py run_vas_practice"
 
+        # 0. Session intro (main experiment and duration pilot) ------------
+        for task, title in (("experiment", "0a Intro - experiment"),
+                            ("pilot", "0b Intro - duration pilot")):
+            pages = pf.intro_pages(task, lang)
+            for page in range(len(pages)):
+                self.capture((title, f"Page {page + 1}"),
+                             "psychopy_fun.py run_session_intro",
+                             *pf.intro_page_stims(self.win, pages, page,
+                                                  self.controls.hint_height(),
+                                                  lang, practice_pending=True),
+                             self.controls)
+        self.text_screen(("0b Intro - duration pilot", "VAS practice intro"),
+                         vas_src, vasc["intro_standalone"])
+
         # 1. Annoyance threshold --------------------------------------------
         s = ("1 Annoyance threshold",)
-        self.ready(s + ("Ready screen",), "annoyance_threshold_ready",
-                   "thresholding.py run_threshold (ready)")
         self.quality_question.text = self.t("annoyance_question")
         self.no_label.color = self.yes_label.color = "white"
         k = s + ("Pain practice",)

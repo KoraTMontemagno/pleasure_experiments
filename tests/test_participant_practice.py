@@ -104,7 +104,7 @@ class ParticipantPracticeTests(unittest.TestCase):
         process_key_calls = []
         controls = FakeControls()
         controls_module = types.ModuleType(
-            "pleasure_experiments.code.participant_controls"
+            "pleasure_experiments.code.common.participant_controls"
         )
         controls_module.get_participant_controls = (
             lambda *_args, **_kwargs: controls
@@ -132,12 +132,12 @@ class ParticipantPracticeTests(unittest.TestCase):
                 "psychopy": psychopy,
                 "psychopy.event": psychopy.event,
                 "psychopy.monitors": psychopy.monitors,
-                "pleasure_experiments.code.participant_controls": controls_module,
+                "pleasure_experiments.code.common.participant_controls": controls_module,
             },
         ):
-            sys.modules.pop("pleasure_experiments.code.psychopy_fun", None)
+            sys.modules.pop("pleasure_experiments.code.common.psychopy_fun", None)
             psychopy_fun = importlib.import_module(
-                "pleasure_experiments.code.psychopy_fun"
+                "pleasure_experiments.code.common.psychopy_fun"
             )
             psychopy_fun.run_participant_practice(
                 display,

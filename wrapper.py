@@ -87,14 +87,14 @@ def run_experiment(config, simulate_device=False):
     # Keep participant data and the configuration path stable when launched elsewhere.
     os.chdir(EXPERIMENT_DIR)
 
-    from pleasure_experiments.code.pleasure_pipeline import (
+    from pleasure_experiments.code.final_experiment.pleasure_pipeline import (
         run_annoyance_stage,
         run_final_experiment_stage,
         run_pleasure_pipeline,
         run_pleasure_threshold_stage,
         run_validation_stage,
     )
-    from pleasure_experiments.code.pleasure_outputs import check_thresholds_files
+    from pleasure_experiments.code.common.pleasure_outputs import check_thresholds_files
 
     choice = input(
         "\nWelcome! Select what to run:\n"
@@ -154,7 +154,7 @@ def run_experiment(config, simulate_device=False):
     final_break_interval = pipeline.get("final_break_interval", 10)
     seed = sum(ord(character) for character in subject)
 
-    from pleasure_experiments.code import repeat_vibration
+    from pleasure_experiments.code.common import repeat_vibration
 
     if not simulate_device:
         # Connect to Intiface and find the device once, before the participant
@@ -280,7 +280,7 @@ def run_experiment(config, simulate_device=False):
         repeat_vibration.disconnect()
         # the experimenter monitor's plots, saved in the experiment folder
         try:
-            from pleasure_experiments.code.qc_plots import save_overview
+            from pleasure_experiments.code.monitoring.qc_plots import save_overview
 
             print(f"Overview plot saved: {save_overview(subject)}")
         except Exception as exc:  # noqa: BLE001 - never block the end of a run

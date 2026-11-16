@@ -231,7 +231,7 @@ def save_pain_plot(data_dir, output_dir):
 
 
 def main():
-    default_data_dir = Path(__file__).resolve().parent / "data"
+    default_data_dir = Path(__file__).resolve().parents[1] / "data"
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=default_data_dir)
     parser.add_argument("--output-dir", type=Path, default=default_data_dir / "visualizations")

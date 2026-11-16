@@ -116,12 +116,17 @@ class ParticipantControls:
     # which top corner each reminder goes to (by its key letter)
     HINT_SIDES = {"E": "left", "O": "right"}
 
+    def hint_height(self):
+        """Text height (pix) of the [E] / [O] reminders, so other corner
+        hints (e.g. the intro's [←] back / next [→]) can match them."""
+        return self.banner.height * self.win.size[1] / 2  # norm -> pix
+
     def draw(self):
         """Reminders with boxed keys: [E] top-left, [O] top-right."""
         if self._hints is None:
             from .psychopy_fun import KeyHint
 
-            height = self.banner.height * self.win.size[1] / 2  # norm -> pix
+            height = self.hint_height()
             self._hints = []
             for line in self.banner.text.split("\n"):
                 found = re.search(r"\b([A-Z])\b", line)  # same rule as KeyHint

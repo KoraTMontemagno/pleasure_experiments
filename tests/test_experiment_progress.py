@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from pleasure_experiments.code import experiment_progress as progress
+from pleasure_experiments.code.common import experiment_progress as progress
 
 
 def _write_csv(path, rows):

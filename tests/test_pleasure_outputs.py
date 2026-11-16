@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from pleasure_experiments.code.pleasure_outputs import (
+from pleasure_experiments.code.common.pleasure_outputs import (
     participant_output_dir,
     plot_response_summary,
     plot_vas_by_intensity,
@@ -78,7 +78,7 @@ class AppendCsvTests(unittest.TestCase):
         import tempfile
         from pathlib import Path
 
-        from pleasure_experiments.code.pleasure_outputs import append_csv
+        from pleasure_experiments.code.common.pleasure_outputs import append_csv
 
         with tempfile.TemporaryDirectory() as temp_dir:
             path = Path(temp_dir, "ratings.csv")

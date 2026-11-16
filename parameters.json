@@ -21,5 +21,12 @@
         "safety_margin_sd": 1.0,
         "final_trials_per_intensity": 25,
         "final_break_interval": 10
+    },
+
+    "duration_pilot": {
+        "intensities": [0.3, 0.6, 0.9],
+        "durations": [0.5, 1.5, 2.5],
+        "trials_per_condition": 10,
+        "habituation_trials": 5
     }
 }

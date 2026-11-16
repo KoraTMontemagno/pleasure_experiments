@@ -45,7 +45,7 @@ class PleasureResponseTests(unittest.TestCase):
         psychopy.visual = types.SimpleNamespace()
 
         psychopy_fun = types.ModuleType(
-            "pleasure_experiments.code.psychopy_fun"
+            "pleasure_experiments.code.common.psychopy_fun"
         )
         psychopy_fun.core = psychopy.core
         psychopy_fun.event = psychopy.event
@@ -56,13 +56,13 @@ class PleasureResponseTests(unittest.TestCase):
         psychopy_fun.participant_text = lambda key, _language="en": key
         psychopy_fun.VAS_MARKER_COLOR = "darkred"
         repeat_vibration = types.ModuleType(
-            "pleasure_experiments.code.repeat_vibration"
+            "pleasure_experiments.code.common.repeat_vibration"
         )
 
         repeat_vibration.vibrate = lambda *_args, **_kwargs: (
             datetime.now(), datetime.now())
         controls_module = types.ModuleType(
-            "pleasure_experiments.code.participant_controls"
+            "pleasure_experiments.code.common.participant_controls"
         )
 
         class FakeControls:
@@ -107,14 +107,14 @@ class PleasureResponseTests(unittest.TestCase):
                 "psychopy": psychopy,
                 "psychopy.hardware": hardware,
                 "psychopy.hardware.keyboard": hardware.keyboard,
-                "pleasure_experiments.code.psychopy_fun": psychopy_fun,
-                "pleasure_experiments.code.repeat_vibration": repeat_vibration,
-                "pleasure_experiments.code.participant_controls": controls_module,
+                "pleasure_experiments.code.common.psychopy_fun": psychopy_fun,
+                "pleasure_experiments.code.common.repeat_vibration": repeat_vibration,
+                "pleasure_experiments.code.common.participant_controls": controls_module,
             },
         ):
-            sys.modules.pop("pleasure_experiments.code.stimulation_utils", None)
+            sys.modules.pop("pleasure_experiments.code.common.stimulation_utils", None)
             stimulation_utils = importlib.import_module(
-                "pleasure_experiments.code.stimulation_utils"
+                "pleasure_experiments.code.common.stimulation_utils"
             )
             # Skip the 15 s minimum trial duration.
             stimulation_utils._wait_with_participant_controls = (

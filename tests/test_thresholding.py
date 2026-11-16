@@ -20,7 +20,7 @@ _psychopy.visual = types.SimpleNamespace()
 _hardware = types.ModuleType("psychopy.hardware")
 _hardware.keyboard = types.ModuleType("psychopy.hardware.keyboard")
 _psychopy.hardware = _hardware
-_psychopy_fun = types.ModuleType("pleasure_experiments.code.psychopy_fun")
+_psychopy_fun = types.ModuleType("pleasure_experiments.code.common.psychopy_fun")
 _psychopy_fun.core = _psychopy.core
 _psychopy_fun.event = _psychopy.event
 _psychopy_fun.monitors = _psychopy.monitors
@@ -37,9 +37,13 @@ _psychopy_fun.participant_text = lambda key, language="en": {
 }[key]
 _psychopy_fun.run_participant_practice = lambda *_args, **_kwargs: None
 _psychopy_fun.run_vas_practice = lambda *_args, **_kwargs: None
+# the intro pages run the practice callback (as the real ones do when the
+# participant moves on from the keys page)
+_psychopy_fun.run_session_intro = (
+    lambda *_args, practice=None, **_kwargs: practice and practice())
 _psychopy_fun.RESPONSE_LABEL_X = 450
 _psychopy_fun.VAS_MARKER_COLOR = "darkred"
-_psi_module = types.ModuleType("pleasure_experiments.code.PsiMarginal")
+_psi_module = types.ModuleType("pleasure_experiments.code.threshold.PsiMarginal")
 _psi_module.Psi = lambda *_args, **_kwargs: None
 with patch.dict(
     sys.modules,
@@ -47,12 +51,12 @@ with patch.dict(
         "psychopy": _psychopy,
         "psychopy.hardware": _hardware,
         "psychopy.hardware.keyboard": _hardware.keyboard,
-        "pleasure_experiments.code.psychopy_fun": _psychopy_fun,
-        "pleasure_experiments.code.PsiMarginal": _psi_module,
+        "pleasure_experiments.code.common.psychopy_fun": _psychopy_fun,
+        "pleasure_experiments.code.threshold.PsiMarginal": _psi_module,
     },
 ):
     thresholding = importlib.import_module(
-        "pleasure_experiments.code.thresholding"
+        "pleasure_experiments.code.threshold.thresholding"
     )
 
 
@@ -141,7 +145,7 @@ class ThresholdingTests(unittest.TestCase):
             }
 
         controls_module = types.ModuleType(
-            "pleasure_experiments.code.participant_controls"
+            "pleasure_experiments.code.common.participant_controls"
         )
         controls_module.get_participant_controls = (
             lambda *_args, **_kwargs: types.SimpleNamespace(
@@ -170,7 +174,7 @@ class ThresholdingTests(unittest.TestCase):
                 with patch.dict(
                     sys.modules,
                     {
-                        "pleasure_experiments.code.participant_controls": (
+                        "pleasure_experiments.code.common.participant_controls": (
                             controls_module
                         ),
                     },

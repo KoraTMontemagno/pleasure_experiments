@@ -8,17 +8,20 @@ experiment folder (save_overview).
 from collections import Counter
 from datetime import datetime
 
+from matplotlib import colormaps
 from matplotlib.dates import DateFormatter
 from matplotlib.figure import Figure
 from matplotlib.ticker import MaxNLocator
 
-from . import experiment_progress as progress
+from ..common import experiment_progress as progress
 
 COLORS = {0: "dimgray", 1: "forestgreen", 1000: "indianred"}
 # trial table name -> (label, phase name used in planned_order.csv)
 LATER_PHASES = (("validation", "Validation", None),
                 ("habituation", "Habituation", "post-validation habituation"),
                 ("final", "Final", "final experiment"))
+PILOT_PHASES = (("pilot_habituation", "Habituation", "duration pilot habituation"),
+                ("pilot", "Pilot trials", "duration pilot"))
 
 def parse_time(text):
     try:
@@ -60,10 +63,13 @@ def threshold_panel(ax, rows, title, yes_label, yes_color):
     ax.legend(loc="best", fontsize=7)
 
 
-def later_panel(ax, data):
+def later_panel(ax, data, phases=LATER_PHASES):
+    """Trials of the given phases in order of presentation (LATER_PHASES:
+    validation / habituation / final; PILOT_PHASES: the duration pilot)."""
     ax.clear()
-    ax.set_title("Validation / habituation / final trials (colour = response, "
-                 "number = VAS, hollow grey = planned)", fontsize=10)
+    ax.set_title(" / ".join(label for _, label, _ in phases)
+                 + " (colour = response, number = VAS, hollow grey = planned)",
+                 fontsize=10)
     ax.set_xlabel("Trial (in order of presentation)")
     ax.xaxis.set_major_locator(MaxNLocator(integer=True))
     ax.set_ylabel("Intensity")
@@ -73,13 +79,14 @@ def later_panel(ax, data):
     for row in data["planned"]:
         planned.setdefault(row.get("phase"), []).append(progress.number(row.get("intensity")))
     total = sum(max(len(data[name]), len(planned.get(phase, [])))
-                for name, _, phase in LATER_PHASES)
+                for name, _, phase in phases)
     if not total:
         ax.text(0.5, 0.5, "no trials yet", ha="center", va="center",
                 transform=ax.transAxes, color="grey")
         return
     x = 0
-    for n_phase, (name, label, phase) in enumerate(LATER_PHASES):
+    durations_seen = set()
+    for n_phase, (name, label, phase) in enumerate(phases):
         rows, plan = data[name], planned.get(phase, [])
         length = max(len(rows), len(plan))
         if not length:
@@ -91,8 +98,10 @@ def later_panel(ax, data):
         for offset, row in enumerate(rows):
             value = progress.number(row.get("intensity"))
             code = progress.response_code(row.get("response"))
-            ax.scatter(start + offset, value, s=45, marker="x" if code == 1000 else "o",
-                       color=COLORS.get(code, "grey"))
+            duration = progress.number(row.get("stim_duration"))  # pilot rows only
+            durations_seen.add(duration)
+            ax.scatter(start + offset, value, s=_marker_size(duration),
+                       marker="x" if code == 1000 else "o", color=COLORS.get(code, "grey"))
             vas = progress.number(row.get("intensity_rating"))
             if vas is not None:
                 ax.annotate(f"{vas:.0f}", (start + offset, value), textcoords="offset points",
@@ -105,11 +114,20 @@ def later_panel(ax, data):
                     fontsize=8, color="dimgrey")
     for code, text in progress.RESPONSE_LABELS.items():
         ax.scatter([], [], color=COLORS[code], marker="x" if code == 1000 else "o", label=text)
+    for duration in sorted(d for d in durations_seen if d is not None):
+        ax.scatter([], [], s=_marker_size(duration), facecolors="none",
+                   edgecolors="dimgrey", label=f"{duration:g} s")
     ax.legend(loc="lower right", fontsize=7, ncol=3)
 
 
+def _marker_size(duration):
+    """Dot area: fixed for the main experiment; grows with the stimulus
+    duration in the pilot (rows with a stim_duration column)."""
+    return 45 if duration is None else 15 + 30 * duration
+
+
 PHASE_COLORS = {"annoyance threshold": "indianred", "pleasure threshold": "forestgreen",
-                "final experiment": "tab:purple"}
+                "final experiment": "tab:purple", "duration pilot": "tab:blue"}
 MOMENT_SHORT = {"start": "S", "end": "E"}
 
 
@@ -203,10 +221,85 @@ def summary_lines(data):
     return lines
 
 
-def current_phase(subject):
+def _pilot_cells(rows):
+    """{(intensity, duration): rows} for the pilot trials."""
+    cells = {}
+    for row in rows:
+        key = (progress.number(row.get("intensity")), progress.number(row.get("stim_duration")))
+        if None not in key:
+            cells.setdefault(key, []).append(row)
+    return cells
+
+
+def pilot_condition_panel(ax, data):
+    """Mean pleasure VAS per stimulus duration, one line per intensity (pilot
+    trials only, not habituation). n = trials done in that condition."""
+    ax.clear()
+    ax.set_title("Pilot: mean VAS by duration and intensity (n = trials done)", fontsize=10)
+    ax.set_xlabel("Stimulus duration (s)")
+    ax.set_ylabel("Mean VAS (0-100)")
+    ax.set_ylim(0, 105)
+    ax.grid(alpha=0.3)
+    cells = _pilot_cells(data["pilot"])
+    planned = [(progress.number(r.get("intensity")), progress.number(r.get("stim_duration")))
+               for r in data.get("pilot_planned", [])]
+    durations = sorted({d for _, d in cells} | {d for _, d in planned if d is not None})
+    if durations:
+        ax.set_xticks(durations)
+    if not cells:
+        ax.text(0.5, 0.5, "no pilot trials yet", ha="center", va="center",
+                transform=ax.transAxes, color="grey")
+        return
+    intensities = sorted({i for i, _ in cells})
+    for n, intensity in enumerate(intensities):
+        color = colormaps["viridis"](0.15 + 0.7 * n / max(len(intensities) - 1, 1))
+        xs, ys = [], []
+        for duration in durations:
+            rows = cells.get((intensity, duration), [])
+            vas = [progress.number(r.get("intensity_rating")) for r in rows]
+            vas = [v for v in vas if v is not None]
+            if not vas:
+                continue
+            xs.append(duration)
+            ys.append(sum(vas) / len(vas))
+            ax.annotate(f"n={len(rows)}", (duration, ys[-1]), textcoords="offset points",
+                        xytext=(0, 6), ha="center", fontsize=6, color=color)
+        ax.plot(xs, ys, marker="o", color=color, label=f"intensity {intensity:g}")
+    ax.legend(loc="upper left", fontsize=7, ncol=3, frameon=False)
+
+
+def pilot_summary_lines(data):
+    planned = data.get("pilot_planned", [])
+    n_main_planned = sum(r.get("phase") == "duration pilot" for r in planned)
+    n_hab_planned = sum(r.get("phase") == "duration pilot habituation" for r in planned)
+    lines = [f"Habituation trials: {len(data['pilot_habituation'])}"
+             + (f"/{n_hab_planned}" if n_hab_planned else ""),
+             f"Pilot trials:       {len(data['pilot'])}"
+             + (f"/{n_main_planned}" if n_main_planned else ""),
+             "", "Condition        Yes  No  Painful  mean VAS"]
+    for (intensity, duration), rows in sorted(_pilot_cells(data["pilot"]).items()):
+        counts = Counter(progress.response_code(r.get("response")) for r in rows)
+        vas = [progress.number(r.get("intensity_rating")) for r in rows]
+        vas = [v for v in vas if v is not None]
+        mean = f"{sum(vas) / len(vas):5.1f}" if vas else "    -"
+        lines.append(f"I{intensity:<4g} D{duration:<4g}s   {counts[1]:>3} {counts[0]:>3}"
+                     f" {counts[1000]:>8}  {mean}")
+    if data["arousal"]:
+        last = data["arousal"][-1]
+        lines += ["", f"Last excitement: {progress.number(last.get('rating'), 0):.0f}"
+                  f"  ({last.get('moment', '')}, {last.get('timestamp', '')[11:19]})"]
+    events = Counter(row.get("event") for row in data["events"])
+    lines += ["", f"Orgasm reports:  {events['orgasm_reported']}",
+              f"Quit requests:   {events['quit_requested']}  (cancelled {events['quit_cancelled']})"]
+    if events["participant_quit"]:
+        lines.append("PARTICIPANT ENDED THE EXPERIMENT")
+    return lines
+
+
+def current_phase(subject, tables=progress.STAGE_TABLES):
     """Name of the most recently written stage file."""
     latest, name = 0, "waiting for the first trial..."
-    for table in progress.STAGE_TABLES:
+    for table in tables:
         path = progress.table_path(subject, table)
         if path.is_file() and path.stat().st_mtime > latest:
             latest, name = path.stat().st_mtime, table

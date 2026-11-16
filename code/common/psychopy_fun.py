@@ -120,17 +120,22 @@ class KeyRow:
 
 
 class KeyHint:
-    """One reminder line with a boxed key, in a top corner of the screen,
-    e.g. "Press [E] to stop" (left) or "Press [O] to report an orgasm" (right).
-    The first single capital letter of the line is the key."""
+    """One reminder line with a boxed key, in a corner of the screen,
+    e.g. "Press [E] to stop" (top left) or "Press [O] to report an orgasm"
+    (top right), or the intro's "[←] back" / "next [→]" (bottom corners).
+    The key is `key` if given, else the first single capital letter."""
 
     def __init__(self, win, line, side, height, color, colorSpace="rgb255",
-                 font=None, margin=20):
-        match = re.search(r"\b([A-Z])\b", line)
-        if not match:
-            raise ValueError(f"No key letter in reminder line: {line!r}")
-        prefix, key, suffix = (line[:match.start()].strip(), match.group(1),
-                               line[match.end():].strip())
+                 font=None, margin=20, key=None, vertical="top"):
+        if key is not None:
+            start = line.index(key)
+            prefix, suffix = line[:start].strip(), line[start + len(key):].strip()
+        else:
+            match = re.search(r"\b([A-Z])\b", line)
+            if not match:
+                raise ValueError(f"No key letter in reminder line: {line!r}")
+            prefix, key, suffix = (line[:match.start()].strip(), match.group(1),
+                                   line[match.end():].strip())
         kwargs = dict(height=height, units="pix", color=color,
                       colorSpace=colorSpace, font=font, anchorHoriz="left",
                       alignText="left", wrapWidth=win.size[0])
@@ -145,6 +150,9 @@ class KeyHint:
         half_w, half_h = win.size[0] / 2, win.size[1] / 2
         x = -half_w + margin if side == "left" else half_w - margin - total
         y = half_h - margin - self.cap.size / 2
+        if vertical == "bottom":
+            y = -y
+        self.y = y
         if self.prefix:
             self.prefix.pos = (x, y)
             x += widths[0] + gap
@@ -230,6 +238,65 @@ _PARTICIPANT_TEXT = {
             "the experiment.\n\nPress ENTER to continue."
         ),
         "break": "You can take a break if you want.\nPress ENTER when you are ready to continue.",
+        # ---- session intro (run_session_intro): pages the participant can
+        # ---- page through with LEFT / RIGHT before the first vibration
+        "intro_welcome": (
+            "Welcome, and thank you for taking part!\n\n"
+            "You are about to start an experiment about pleasure perception. "
+            "In this experiment we will use a vibrator.\n\n"
+            "If it is not already on, put the condom on the vibrator. Then "
+            "position the vibrator on the clitoris, in a position you can "
+            "keep for the whole experiment."
+        ),
+        "intro_task_experiment": (
+            "In the first part of the experiment, you will receive "
+            "vibrations on the clitoris.\n\n"
+            "We want to identify intensities that feel annoying or painful, "
+            "so they can be avoided later. After each vibration, you will "
+            "tell us whether it was annoying or painful. Answer based on how "
+            "you experienced the vibration, even if you are unsure.\n\n"
+            "The later parts of the experiment are about pleasure; their "
+            "instructions will be shown when you get there."
+        ),
+        "intro_keys_experiment": (
+            "After each vibration, answer with the arrow keys:\n\n"
+            "← LEFT = No, it was not annoying or painful\n"
+            "→ RIGHT = Yes, it was annoying or painful\n\n"
+            "At any time: E = stop the experiment,\n"
+            "O = report an orgasm (the experiment pauses)."
+        ),
+        "intro_task_pilot": (
+            "In this experiment, you will receive vibrations on the clitoris. "
+            "The vibrations differ in intensity and in how long they "
+            "last.\n\n"
+            "After each vibration, you will tell us whether the sensation was "
+            "PLEASURABLE, and then how pleasurable it was. Answer based on how "
+            "you experienced the vibration, even if you are unsure."
+        ),
+        "intro_keys_pilot": (
+            "After each vibration, answer with the arrow keys:\n\n"
+            "← LEFT = No, it was not pleasurable\n"
+            "→ RIGHT = Yes, it was pleasurable\n"
+            "↓ DOWN = painful or annoying, but you want to continue\n\n"
+            "Then you will rate how pleasurable it was on a scale.\n\n"
+            "At any time: E = stop the experiment,\n"
+            "O = report an orgasm (the experiment pauses)."
+        ),
+        "intro_practice_note": (
+            "\n\nNow a short practice of these keys, without vibrations."
+        ),
+        "intro_ready": (
+            "Remember: you can stop the experiment at any moment, for any "
+            "reason, by pressing E.\n\n"
+            "Are you ready to start?"
+        ),
+        "intro_excitement_note": (
+            "\n\nFirst, we will ask how sexually excited you feel right now."
+        ),
+        "intro_back": "back",
+        "intro_next": "next",
+        "intro_practice": "start the practice",
+        "intro_start": "start",
     },
     "it": {
         "pleasure_question": "Hai provato una sensazione piacevole?",
@@ -301,6 +368,65 @@ _PARTICIPANT_TEXT = {
             "\n\nPremi INVIO per continuare."
         ),
         "break": "Puoi fare una pausa se vuoi.\nPremi INVIO quando vuoi continuare.",
+        # ---- introduzione (run_session_intro)
+        "intro_welcome": (
+            "Benvenut*, e grazie per partecipare!\n\n"
+            "Stai per iniziare un esperimento sulla percezione del piacere. "
+            "In questo esperimento useremo un vibratore.\n\n"
+            "Se non è già presente, metti il preservativo sul vibratore. Poi "
+            "posiziona il vibratore sulla clitoride, in una posizione che "
+            "puoi mantenere per tutta la durata dell'esperimento."
+        ),
+        "intro_task_experiment": (
+            "Nella prima parte dell'esperimento riceverai vibrazioni sulla "
+            "clitoride.\n\n"
+            "Vogliamo capire quali intensità risultano fastidiose o "
+            "dolorose, così da poterle evitare nella parte successiva. Dopo "
+            "ogni vibrazione ci dirai se è stata fastidiosa o dolorosa. "
+            "Rispondi in base a come hai percepito la vibrazione, anche se "
+            "non sei sicur*.\n\n"
+            "Le parti successive dell'esperimento riguardano il piacere; le "
+            "istruzioni ti verranno mostrate quando ci arriverai."
+        ),
+        "intro_keys_experiment": (
+            "Dopo ogni vibrazione, rispondi con le frecce della tastiera:\n\n"
+            "← SINISTRA = No, non è stata fastidiosa o dolorosa\n"
+            "→ DESTRA = Sì, è stata fastidiosa o dolorosa\n\n"
+            "In qualsiasi momento: E = interrompere l'esperimento,\n"
+            "O = segnalare un orgasmo (l'esperimento va in pausa)."
+        ),
+        "intro_task_pilot": (
+            "In questo esperimento riceverai vibrazioni sulla clitoride. Le "
+            "vibrazioni cambiano di intensità e di durata.\n\n"
+            "Dopo ogni vibrazione ci dirai se la sensazione è stata "
+            "PIACEVOLE, e poi quanto è stata piacevole. Rispondi in base a "
+            "come hai percepito la vibrazione, anche se non sei sicur*."
+        ),
+        "intro_keys_pilot": (
+            "Dopo ogni vibrazione, rispondi con le frecce della tastiera:\n\n"
+            "← SINISTRA = No, non è stata piacevole\n"
+            "→ DESTRA = Sì, è stata piacevole\n"
+            "↓ GIÙ = dolorosa o fastidiosa, ma vuoi continuare\n\n"
+            "Poi valuterai su una scala quanto è stata piacevole.\n\n"
+            "In qualsiasi momento: E = interrompere l'esperimento,\n"
+            "O = segnalare un orgasmo (l'esperimento va in pausa)."
+        ),
+        "intro_practice_note": (
+            "\n\nOra proviamo questi tasti, senza vibrazioni."
+        ),
+        "intro_ready": (
+            "Ricorda: puoi interrompere l'esperimento in qualsiasi momento, "
+            "per qualsiasi motivo, premendo E.\n\n"
+            "Sei pront* per iniziare?"
+        ),
+        "intro_excitement_note": (
+            "\n\nPer prima cosa ti chiederemo quanto ti senti eccitat* "
+            "sessualmente in questo momento."
+        ),
+        "intro_back": "indietro",
+        "intro_next": "avanti",
+        "intro_practice": "inizia la prova",
+        "intro_start": "inizia",
     },
 }
 
@@ -332,6 +458,102 @@ def participant_text(key, language="en"):
         return add_arrows(_PARTICIPANT_TEXT[language][key])
     except KeyError as exc:
         raise ValueError(f"Unknown participant text key: {key}") from exc
+
+
+INTRO_TASKS = ("experiment", "pilot")
+
+
+def intro_pages(task, language="en", practice=True, excitement=True):
+    """The four session-intro pages: welcome + vibrator, the task, the keys
+    (+ practice announcement), the reminder that E stops at any time."""
+    if task not in INTRO_TASKS:
+        raise ValueError(f"task must be one of {INTRO_TASKS}.")
+    keys = participant_text(f"intro_keys_{task}", language)
+    if practice:
+        keys += participant_text("intro_practice_note", language)
+    ready = participant_text("intro_ready", language)
+    if excitement:
+        ready += participant_text("intro_excitement_note", language)
+    return [participant_text("intro_welcome", language),
+            participant_text(f"intro_task_{task}", language), keys, ready]
+
+
+INTRO_KEYS_PAGE = 2  # index of the keys page: moving on from it runs the practice
+
+
+def intro_page_stims(win, pages, page, hint_height, language="en",
+                     practice_pending=False):
+    """What one intro page shows: the text (same size as every other screen),
+    [←] back in the bottom-left and "next / start the practice / start [→]"
+    in the bottom-right corner (like [E] / [O] at the top), and "n / 4"
+    between them. hint_height: ParticipantControls.hint_height(), so the
+    arrows match [E] / [O]. Used by run_session_intro and tools/storyboard.py."""
+    body = visual.TextStim(
+        win, text=pages[page], color=TEXT_COLOR, colorSpace="rgb255",
+        height=_scaled_font_size(fontsize), wrapWidth=_scaled_font_size(1800),
+        font=font_type,
+    )
+    if page == len(pages) - 1:
+        next_label = participant_text("intro_start", language)
+    elif page == INTRO_KEYS_PAGE and practice_pending:
+        next_label = participant_text("intro_practice", language)
+    else:
+        next_label = participant_text("intro_next", language)
+    stims = [body]
+    forward = KeyHint(win, f"{next_label} →", "right", hint_height, TEXT_COLOR,
+                      font=font_type, key="→", vertical="bottom")
+    stims.append(forward)
+    if page > 0:
+        stims.append(KeyHint(
+            win, f"← {participant_text('intro_back', language)}", "left",
+            hint_height, TEXT_COLOR, font=font_type, key="←", vertical="bottom"))
+    stims.append(visual.TextStim(
+        win, text=f"{page + 1} / {len(pages)}", color=TEXT_COLOR,
+        colorSpace="rgb255", height=hint_height, font=font_type,
+        pos=(0, forward.y),
+    ))
+    return stims
+
+def run_session_intro(display, subject, language="en", task="experiment",
+                      practice=None, excitement=True, phase="instructions"):
+    """Instructions before the first vibration, on four pages the participant
+    can go back and forth through (LEFT = back, RIGHT / ENTER = next).
+
+    practice: callable run when the participant moves on from the keys page
+    for the first time (e.g. run_participant_practice); None = no practice.
+    Going back to the keys page afterwards does not repeat the practice.
+    excitement: the last page announces the excitement question that follows.
+    """
+    from .participant_controls import get_participant_controls
+
+    display = as_display(display)
+    win = display.win
+    controls = get_participant_controls(win, subject, language)
+    pages = intro_pages(task, language, practice=practice is not None,
+                        excitement=excitement)
+    page, practised = 0, False
+    while True:
+        controls.set_context(phase, f"page {page + 1}")
+        practice_pending = practice is not None and not practised
+        for stim in intro_page_stims(win, pages, page, controls.hint_height(),
+                                     language, practice_pending):
+            stim.draw()
+        controls.draw()
+        win.flip()
+        keys = event.waitKeys(
+            keyList=["left", "right", "return", "space", "escape", "o", "e"])
+        controls.process_keys(keys, fixation=display.fixation)
+        if "escape" in keys:
+            raise KeyboardInterrupt("Experiment aborted during the instructions.")
+        if "left" in keys:
+            page = max(0, page - 1)
+        elif {"right", "return", "space"}.intersection(keys):
+            if page == INTRO_KEYS_PAGE and practice_pending:
+                practice()
+                practised = True
+            if page == len(pages) - 1:
+                return
+            page += 1
 
 
 def psycho_stuff(
@@ -555,12 +777,16 @@ def show_break_review(
             print(f"Choose ENTER to continue, Q to stop, or M to set {value_label}.")
 
 
-def run_participant_practice(display, subject, language="en", mode="annoyance"):
+def run_participant_practice(display, subject, language="en", mode="annoyance",
+                             standalone=False):
     """Practice response keys without delivering a vibration.
 
     mode="annoyance": pain question, plus the E (stop) and O (orgasm) keys.
     mode="pleasure": announces that the question changed, then practises
     the pleasure Yes/No answers.
+    standalone=True (pleasure mode, e.g. the duration pilot, where no
+    annoyance stage came first): no "the question has changed" screen, and
+    the E (stop) and O (orgasm) keys are practised too.
     """
     if language not in {"en", "it"}:
         raise ValueError("language must be 'en' or 'it'.")
@@ -728,7 +954,7 @@ def run_participant_practice(display, subject, language="en", mode="annoyance"):
                 "Immagina di avere un orgasmo. Premi O per mettere in pausa "
                 "l'esperimento, poi premi S per riprendere."
             ),
-            "complete": "Esercitazione completata. Premi INVIO per continuare all'esperimento principale.",
+            "complete": "Esercitazione completata. Premi INVIO per continuare.",
         },
     }[language]
     copy = {key: add_arrows(text) for key, text in copy.items()}
@@ -798,17 +1024,25 @@ def run_participant_practice(display, subject, language="en", mode="annoyance"):
             ask_key(copy["pain_quit"], "e", copy["wrong_quit"])
             ask_key(copy["orgasm"], "o", copy["wrong_orgasm"])
         else:
-            continue_after_feedback(copy["pleasure_intro"], pos=(0, 0))
+            if not standalone:
+                continue_after_feedback(copy["pleasure_intro"], pos=(0, 0))
             ask_key(copy["pleasure_yes"], "right", copy["wrong_yes"])
             ask_key(copy["vibration_no"], "left", copy["wrong_no"])
             ask_key(copy["pain_down"], "down", copy["wrong_pain_down"])
+            if standalone:
+                ask_key(copy["pain_quit"], "e", copy["wrong_quit"])
+                ask_key(copy["orgasm"], "o", copy["wrong_orgasm"])
         continue_after_feedback(copy["complete"])
     finally:
         quality_question.text = original_question
 
 
-def run_vas_practice(display, subject, language="en"):
-    """Practice pleasure-intensity ratings when the VAS is introduced."""
+def run_vas_practice(display, subject, language="en", standalone=False):
+    """Practice pleasure-intensity ratings when the VAS is introduced.
+
+    standalone=True (duration pilot, where the scale is used from the first
+    trial): the intro does not say "from now on".
+    """
     if language not in {"en", "it"}:
         raise ValueError("language must be 'en' or 'it'.")
     from .participant_controls import get_participant_controls
@@ -843,6 +1077,13 @@ def run_vas_practice(display, subject, language="en"):
                 "vibration was. Press ENTER to practise both ratings again."
             ),
             "complete": "Practice complete. Press ENTER to continue.",
+            "intro_standalone": (
+                "After each Yes/No answer you will also rate how PLEASURABLE "
+                "the vibration was (not how strong it was), from "
+                "\"Not at all\" to \"Extremely\".\n\n"
+                "The keys to use are shown under the scale.\n\n"
+                "Let's practise. Press ENTER to continue."
+            ),
         },
         "it": {
             "intro": (
@@ -866,6 +1107,13 @@ def run_vas_practice(display, subject, language="en"):
                 "Premi INVIO per riprovare entrambe le valutazioni."
             ),
             "complete": "Esercitazione completata. Premi INVIO per continuare.",
+            "intro_standalone": (
+                "Dopo ogni risposta Sì/No valuterai anche quanto è stata "
+                "PIACEVOLE la vibrazione (non quanto è stata forte), da "
+                "\"Per niente\" a \"Estremamente\".\n\n"
+                "I tasti da usare sono indicati sotto la scala.\n\n"
+                "Facciamo una prova. Premi INVIO per continuare."
+            ),
         },
     }[language]
     copy = {key: add_arrows(text) for key, text in copy.items()}
@@ -938,7 +1186,7 @@ def run_vas_practice(display, subject, language="en"):
             elif "up" in normalized:
                 return rating
 
-    wait_for_enter(copy["intro"])
+    wait_for_enter(copy["intro_standalone" if standalone else "intro"])
     while True:
         strong_rating = rate_vibration(copy["strong"], 1)
         wait_for_enter(copy["recorded"].format(rating=strong_rating))

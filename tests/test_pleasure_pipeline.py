@@ -16,22 +16,26 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot
 
-from pleasure_experiments.code.pleasure_pipeline import (
+from pleasure_experiments.code.common.pipeline_state import (
     _load_summary,
     _save_summary,
-    _threshold_summary_fields,
+)
+from pleasure_experiments.code.final_experiment.pleasure_pipeline import (
     adjust_validation_levels,
-    automatic_ceiling,
     automatic_fallback_intensities,
-    calculate_safe_ceiling,
     pseudorandom_balanced_order,
     run_final_intensity_validation,
     run_final_pleasure_trials,
     run_final_pleasure_stage,
     run_post_validation_habituation,
-    run_pleasure_threshold_stage,
     run_pleasure_pipeline,
     select_initial_validation_levels,
+)
+from pleasure_experiments.code.threshold.threshold_stages import (
+    _threshold_summary_fields,
+    automatic_ceiling,
+    calculate_safe_ceiling,
+    run_pleasure_threshold_stage,
 )
 
 
@@ -146,7 +150,7 @@ class PleasurePipelineHelperTests(unittest.TestCase):
         review_calls = []
         threshold_calls = []
         psychopy_module = types.ModuleType(
-            "pleasure_experiments.code.psychopy_fun"
+            "pleasure_experiments.code.common.psychopy_fun"
         )
 
         def fake_review(*_args, **kwargs):
@@ -155,7 +159,7 @@ class PleasurePipelineHelperTests(unittest.TestCase):
 
         psychopy_module.show_break_review = fake_review
         threshold_module = types.ModuleType(
-            "pleasure_experiments.code.thresholding"
+            "pleasure_experiments.code.threshold.thresholding"
         )
 
         def fake_threshold(**kwargs):
@@ -177,8 +181,8 @@ class PleasurePipelineHelperTests(unittest.TestCase):
                 with patch.dict(
                     sys.modules,
                     {
-                        "pleasure_experiments.code.psychopy_fun": psychopy_module,
-                        "pleasure_experiments.code.thresholding": threshold_module,
+                        "pleasure_experiments.code.common.psychopy_fun": psychopy_module,
+                        "pleasure_experiments.code.threshold.thresholding": threshold_module,
                     },
                 ):
                     result = run_pleasure_threshold_stage(
@@ -222,7 +226,7 @@ class PleasurePipelineHelperTests(unittest.TestCase):
         }
         validation_calls = []
         psychopy_module = types.ModuleType(
-            "pleasure_experiments.code.psychopy_fun"
+            "pleasure_experiments.code.common.psychopy_fun"
         )
         psychopy_module.participant_text = lambda key, language: {
             "pleasure_question": "Was this vibration pleasurable?",
@@ -236,7 +240,7 @@ class PleasurePipelineHelperTests(unittest.TestCase):
             lambda *args, **kwargs: vas_practice_calls.append(kwargs)
         )
         stimulation_module = types.ModuleType(
-            "pleasure_experiments.code.stimulation_utils"
+            "pleasure_experiments.code.common.stimulation_utils"
         )
         stimulation_module.check_arousal = lambda *_a, **_k: None
         stimulation_module.show_finished = lambda *_a, **_k: None
@@ -264,26 +268,26 @@ class PleasurePipelineHelperTests(unittest.TestCase):
         with patch.dict(
             sys.modules,
             {
-                "pleasure_experiments.code.psychopy_fun": psychopy_module,
-                "pleasure_experiments.code.stimulation_utils": stimulation_module,
+                "pleasure_experiments.code.common.psychopy_fun": psychopy_module,
+                "pleasure_experiments.code.common.stimulation_utils": stimulation_module,
             },
         ), patch(
-            "pleasure_experiments.code.pleasure_pipeline._load_summary",
+            "pleasure_experiments.code.final_experiment.pleasure_pipeline._load_summary",
             return_value=summary,
         ), patch(
-            "pleasure_experiments.code.pleasure_pipeline._save_summary"
+            "pleasure_experiments.code.final_experiment.pleasure_pipeline._save_summary"
         ), patch(
-            "pleasure_experiments.code.pleasure_pipeline.run_final_intensity_validation",
+            "pleasure_experiments.code.final_experiment.pleasure_pipeline.run_final_intensity_validation",
             side_effect=fake_validation,
         ), patch(
-            "pleasure_experiments.code.pleasure_pipeline.run_post_validation_habituation",
+            "pleasure_experiments.code.final_experiment.pleasure_pipeline.run_post_validation_habituation",
             return_value={
                 "trials": [],
                 "log_path": "habituation.csv",
                 "safety_stop": False,
             },
         ), patch(
-            "pleasure_experiments.code.pleasure_pipeline.run_final_pleasure_trials",
+            "pleasure_experiments.code.final_experiment.pleasure_pipeline.run_final_pleasure_trials",
             return_value=[],
         ) as final_trials_mock:
             result = run_final_pleasure_stage(
@@ -365,7 +369,7 @@ class PleasurePipelineHelperTests(unittest.TestCase):
 
         with patch.dict(sys.modules, {"psychopy": psychopy}):
             psycho_module = importlib.import_module(
-                "pleasure_experiments.code.psychopy_fun"
+                "pleasure_experiments.code.common.psychopy_fun"
             )
             with patch("builtins.input", side_effect=AssertionError("unexpected input")):
                 accepted, selected = psycho_module.show_break_review(
@@ -429,7 +433,7 @@ class PleasurePipelineHelperTests(unittest.TestCase):
 
         with patch.dict(sys.modules, {"psychopy": psychopy}):
             psycho_module = importlib.import_module(
-                "pleasure_experiments.code.psychopy_fun"
+                "pleasure_experiments.code.common.psychopy_fun"
             )
             with patch(
                 "builtins.input",
@@ -464,11 +468,11 @@ class PleasurePipelineHelperTests(unittest.TestCase):
         presented = []
         vas_enabled = []
         psychopy_module = types.ModuleType(
-            "pleasure_experiments.code.psychopy_fun"
+            "pleasure_experiments.code.common.psychopy_fun"
         )
         psychopy_module.show_break_review = lambda *args, **kwargs: (True, None)
         stimulation_module = types.ModuleType(
-            "pleasure_experiments.code.stimulation_utils"
+            "pleasure_experiments.code.common.stimulation_utils"
         )
 
         def fake_run_trial(**kwargs):
@@ -501,11 +505,11 @@ class PleasurePipelineHelperTests(unittest.TestCase):
                 with patch.dict(
                     sys.modules,
                     {
-                        "pleasure_experiments.code.psychopy_fun": psychopy_module,
-                        "pleasure_experiments.code.stimulation_utils": stimulation_module,
+                        "pleasure_experiments.code.common.psychopy_fun": psychopy_module,
+                        "pleasure_experiments.code.common.stimulation_utils": stimulation_module,
                     },
                 ), patch(
-                    "pleasure_experiments.code.pleasure_pipeline.random.shuffle",
+                    "pleasure_experiments.code.final_experiment.pleasure_pipeline.random.shuffle",
                     side_effect=lambda values: None,
                 ), contextlib.redirect_stdout(io.StringIO()) as experimenter_log:
                     result = run_final_intensity_validation(
@@ -557,11 +561,11 @@ class PleasurePipelineHelperTests(unittest.TestCase):
 
         responses = iter([0, 1000, 0, 0, 0, 0])
         psychopy_module = types.ModuleType(
-            "pleasure_experiments.code.psychopy_fun"
+            "pleasure_experiments.code.common.psychopy_fun"
         )
         psychopy_module.show_break_review = lambda *args, **kwargs: (True, None)
         stimulation_module = types.ModuleType(
-            "pleasure_experiments.code.stimulation_utils"
+            "pleasure_experiments.code.common.stimulation_utils"
         )
         stimulation_module.check_arousal = lambda *_a, **_k: None
         stimulation_module.show_finished = lambda *_a, **_k: None
@@ -588,13 +592,13 @@ class PleasurePipelineHelperTests(unittest.TestCase):
                 with patch.dict(
                     sys.modules,
                     {
-                        "pleasure_experiments.code.psychopy_fun": psychopy_module,
-                        "pleasure_experiments.code.stimulation_utils": (
+                        "pleasure_experiments.code.common.psychopy_fun": psychopy_module,
+                        "pleasure_experiments.code.common.stimulation_utils": (
                             stimulation_module
                         ),
                     },
                 ), patch(
-                    "pleasure_experiments.code.pleasure_pipeline.random.shuffle",
+                    "pleasure_experiments.code.final_experiment.pleasure_pipeline.random.shuffle",
                     side_effect=lambda values: None,
                 ):
                     result = run_final_intensity_validation(
@@ -649,7 +653,7 @@ class PleasurePipelineHelperTests(unittest.TestCase):
                 pass
 
         psychopy_module = types.ModuleType(
-            "pleasure_experiments.code.psychopy_fun"
+            "pleasure_experiments.code.common.psychopy_fun"
         )
         psychopy_module.participant_text = lambda key, language: {
             "pleasure_question": "Was this vibration pleasurable?",
@@ -660,7 +664,7 @@ class PleasurePipelineHelperTests(unittest.TestCase):
             waitKeys=lambda **_kwargs: ["return"]
         )
         controls_module = types.ModuleType(
-            "pleasure_experiments.code.participant_controls"
+            "pleasure_experiments.code.common.participant_controls"
         )
         controls_module.get_participant_controls = (
             lambda *_args, **_kwargs: types.SimpleNamespace(
@@ -670,7 +674,7 @@ class PleasurePipelineHelperTests(unittest.TestCase):
             )
         )
         stimulation_module = types.ModuleType(
-            "pleasure_experiments.code.stimulation_utils"
+            "pleasure_experiments.code.common.stimulation_utils"
         )
         trial_responses = iter([
             {
@@ -704,11 +708,11 @@ class PleasurePipelineHelperTests(unittest.TestCase):
                 with patch.dict(
                     sys.modules,
                     {
-                        "pleasure_experiments.code.psychopy_fun": psychopy_module,
-                        "pleasure_experiments.code.stimulation_utils": (
+                        "pleasure_experiments.code.common.psychopy_fun": psychopy_module,
+                        "pleasure_experiments.code.common.stimulation_utils": (
                             stimulation_module
                         ),
-                        "pleasure_experiments.code.participant_controls": (
+                        "pleasure_experiments.code.common.participant_controls": (
                             controls_module
                         ),
                     },
@@ -782,7 +786,7 @@ class PleasurePipelineHelperTests(unittest.TestCase):
 
         break_calls = []
         psychopy_module = types.ModuleType(
-            "pleasure_experiments.code.psychopy_fun"
+            "pleasure_experiments.code.common.psychopy_fun"
         )
         psychopy_module.participant_text = lambda key, language: {
             "pleasure_question": "Was this vibration pleasurable?",
@@ -798,7 +802,7 @@ class PleasurePipelineHelperTests(unittest.TestCase):
             waitKeys=lambda **_kwargs: ["return"]
         )
         controls_module = types.ModuleType(
-            "pleasure_experiments.code.participant_controls"
+            "pleasure_experiments.code.common.participant_controls"
         )
         controls_module.get_participant_controls = (
             lambda *_args, **_kwargs: types.SimpleNamespace(
@@ -808,7 +812,7 @@ class PleasurePipelineHelperTests(unittest.TestCase):
             )
         )
         stimulation_module = types.ModuleType(
-            "pleasure_experiments.code.stimulation_utils"
+            "pleasure_experiments.code.common.stimulation_utils"
         )
         stimulation_module.check_arousal = lambda *_a, **_k: None
         stimulation_module.show_finished = lambda *_a, **_k: None
@@ -836,11 +840,11 @@ class PleasurePipelineHelperTests(unittest.TestCase):
                 with patch.dict(
                     sys.modules,
                     {
-                        "pleasure_experiments.code.psychopy_fun": psychopy_module,
-                        "pleasure_experiments.code.stimulation_utils": (
+                        "pleasure_experiments.code.common.psychopy_fun": psychopy_module,
+                        "pleasure_experiments.code.common.stimulation_utils": (
                             stimulation_module
                         ),
-                        "pleasure_experiments.code.participant_controls": (
+                        "pleasure_experiments.code.common.participant_controls": (
                             controls_module
                         ),
                     },
@@ -871,11 +875,11 @@ class PleasurePipelineHelperTests(unittest.TestCase):
         responses = iter(one_cycle + one_cycle)
         presented = []
         psychopy_module = types.ModuleType(
-            "pleasure_experiments.code.psychopy_fun"
+            "pleasure_experiments.code.common.psychopy_fun"
         )
         psychopy_module.show_break_review = lambda *args, **kwargs: (True, None)
         stimulation_module = types.ModuleType(
-            "pleasure_experiments.code.stimulation_utils"
+            "pleasure_experiments.code.common.stimulation_utils"
         )
 
         def fake_run_trial(**kwargs):
@@ -907,13 +911,13 @@ class PleasurePipelineHelperTests(unittest.TestCase):
                 with patch.dict(
                     sys.modules,
                     {
-                        "pleasure_experiments.code.psychopy_fun": psychopy_module,
-                        "pleasure_experiments.code.stimulation_utils": (
+                        "pleasure_experiments.code.common.psychopy_fun": psychopy_module,
+                        "pleasure_experiments.code.common.stimulation_utils": (
                             stimulation_module
                         ),
                     },
                 ), patch(
-                    "pleasure_experiments.code.pleasure_pipeline.random.shuffle",
+                    "pleasure_experiments.code.final_experiment.pleasure_pipeline.random.shuffle",
                     side_effect=lambda values: None,
                 ):
                     result = run_final_intensity_validation(
@@ -941,7 +945,7 @@ class PleasurePipelineHelperTests(unittest.TestCase):
     def test_post_validation_habituation_collects_three_vas_ratings(self):
         trial_calls = []
         psychopy_module = types.ModuleType(
-            "pleasure_experiments.code.stimulation_utils"
+            "pleasure_experiments.code.common.stimulation_utils"
         )
 
         def fake_run_trial(**kwargs):
@@ -968,7 +972,7 @@ class PleasurePipelineHelperTests(unittest.TestCase):
                 os.chdir(temp_dir)
                 with patch.dict(
                     sys.modules,
-                    {"pleasure_experiments.code.stimulation_utils": psychopy_module},
+                    {"pleasure_experiments.code.common.stimulation_utils": psychopy_module},
                 ), contextlib.redirect_stdout(io.StringIO()) as experimenter_log:
                     result = run_post_validation_habituation(
                         subject="test",
@@ -1007,7 +1011,7 @@ class PleasurePipelineHelperTests(unittest.TestCase):
     def test_post_validation_habituation_continues_after_pain_response(self):
         trial_calls = []
         stimulation_module = types.ModuleType(
-            "pleasure_experiments.code.stimulation_utils"
+            "pleasure_experiments.code.common.stimulation_utils"
         )
 
         def fake_run_trial(**kwargs):
@@ -1037,7 +1041,7 @@ class PleasurePipelineHelperTests(unittest.TestCase):
                 os.chdir(temp_dir)
                 with patch.dict(
                     sys.modules,
-                    {"pleasure_experiments.code.stimulation_utils": stimulation_module},
+                    {"pleasure_experiments.code.common.stimulation_utils": stimulation_module},
                 ):
                     result = run_post_validation_habituation(
                         subject="test",
@@ -1071,23 +1075,23 @@ class PleasurePipelineHelperTests(unittest.TestCase):
 
         with (
             patch(
-                "pleasure_experiments.code.pleasure_pipeline._create_display",
+                "pleasure_experiments.code.final_experiment.pleasure_pipeline._create_display",
                 return_value=(FakeWindow(),),
             ),
             patch(
-                "pleasure_experiments.code.pleasure_pipeline.run_annoyance_stage",
+                "pleasure_experiments.code.final_experiment.pleasure_pipeline.run_annoyance_stage",
                 return_value={"threshold": 0.7},
             ),
             patch(
-                "pleasure_experiments.code.pleasure_pipeline.run_pleasure_threshold_stage",
+                "pleasure_experiments.code.final_experiment.pleasure_pipeline.run_pleasure_threshold_stage",
                 return_value={"threshold": 0.55},
             ),
             patch(
-                "pleasure_experiments.code.pleasure_pipeline._load_summary",
+                "pleasure_experiments.code.final_experiment.pleasure_pipeline._load_summary",
                 return_value=summary,
             ),
             patch(
-                "pleasure_experiments.code.pleasure_pipeline.run_final_pleasure_stage",
+                "pleasure_experiments.code.final_experiment.pleasure_pipeline.run_final_pleasure_stage",
                 return_value={
                     "trials": [{"trial": 1}],
                     "final_intensities": expected_levels,
@@ -1206,7 +1210,7 @@ class PleasurePipelineHelperTests(unittest.TestCase):
 
 class ValidationSplitTests(unittest.TestCase):
     def test_final_experiment_alone_requires_a_saved_validation(self):
-        from pleasure_experiments.code import pleasure_pipeline as pp
+        from pleasure_experiments.code.final_experiment import pleasure_pipeline as pp
 
         with patch.object(pp, "_load_summary", return_value={"pleasure_threshold": 0.3}):
             with self.assertRaisesRegex(ValueError, "run the validation first"):
@@ -1215,7 +1219,7 @@ class ValidationSplitTests(unittest.TestCase):
                     jitter_wait=0, jitter_response=0, display=object())
 
     def test_final_experiment_alone_uses_the_saved_intensities(self):
-        from pleasure_experiments.code import pleasure_pipeline as pp
+        from pleasure_experiments.code.final_experiment import pleasure_pipeline as pp
 
         summary = {"final_intensities": [0.2, 0.3, 0.4]}
         with patch.object(pp, "_load_summary", return_value=summary), \
@@ -1223,7 +1227,7 @@ class ValidationSplitTests(unittest.TestCase):
                 patch.object(pp, "run_post_validation_habituation", return_value={
                     "trials": [], "log_path": "h.csv", "safety_stop": False}) as hab, \
                 patch.object(pp, "run_final_pleasure_trials", return_value=[]) as final, \
-                patch.dict(sys.modules, {"pleasure_experiments.code.psychopy_fun":
+                patch.dict(sys.modules, {"pleasure_experiments.code.common.psychopy_fun":
                                          types.SimpleNamespace(run_vas_practice=lambda *a, **k: None)}):
             pp.run_final_experiment_stage(
                 subject="x", final_trials_per_intensity=2, stim_duration=1,

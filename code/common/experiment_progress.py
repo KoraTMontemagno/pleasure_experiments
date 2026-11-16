@@ -35,9 +35,14 @@ TABLES = {
     "timing": ("experiment", "trial_timing.csv"),       # one row per stimulus
     "planned": ("experiment", "planned_order.csv"),     # habituation/final order
     "arousal": ("experiment", "arousal_ratings.csv"),   # excitement VAS
+    # duration x intensity pilot (code/duration_pilot/duration_pilot.py)
+    "pilot_habituation": ("experiment", "duration_pilot_habituation_trials.csv"),
+    "pilot": ("experiment", "duration_pilot_trials.csv"),
+    "pilot_planned": ("experiment", "duration_pilot_planned_order.csv"),
 }
 # tables that hold trials of one stage (not events/timing/planned)
 STAGE_TABLES = ("annoyance", "pleasure", "validation", "habituation", "final")
+PILOT_STAGE_TABLES = ("pilot_habituation", "pilot")
 
 
 def subject_dir(subject, root=DATA_ROOT):

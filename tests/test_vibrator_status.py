@@ -8,7 +8,7 @@ import unittest
 from datetime import datetime
 from unittest.mock import patch
 
-from pleasure_experiments.code import repeat_vibration as rv
+from pleasure_experiments.code.common import repeat_vibration as rv
 
 
 def _fake_buttplug(log, fail_once=False):
@@ -124,7 +124,7 @@ class VibratorSessionTests(unittest.TestCase):
 
 class VibratorIndicatorTests(unittest.TestCase):
     def test_indicator_text(self):
-        from pleasure_experiments import qc_monitor as vm
+        from pleasure_experiments.code.monitoring import qc_monitor as vm
         state, text = vm.describe(
             {"state": "on", "intensity": 0.4, "duration": 2,
              "time": "2026-01-01T10:00:00.000"},

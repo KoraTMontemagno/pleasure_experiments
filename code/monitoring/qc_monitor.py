@@ -17,7 +17,12 @@ and vibrator_status.json (code/repeat_vibration.py). Buttplug/Intiface do not
 report whether the motor runs, so the vibrator views show what was commanded.
 
 Started by the launcher ("Live experimenter monitor"), or by hand:
-    python qc_monitor.py <participant>      e.g.  python qc_monitor.py 6
+    python code/monitoring/qc_monitor.py <participant>   e.g.  python code/monitoring/qc_monitor.py 6
+
+Pilot mode (--pilot, used by duration_pilot_launcher.py) shows only the
+duration x intensity pilot: habituation + pilot trials, mean VAS per
+condition and a per-condition summary instead of thresholds and final trials:
+    python code/monitoring/qc_monitor.py 6 --pilot
 """
 
 import json
@@ -30,15 +35,19 @@ from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
 from PyQt6 import QtCore, QtGui, QtWidgets
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[2]  # pleasure_experiments/ (data/, vibrator_status.json)
 sys.path.insert(0, str(HERE.parent))
-from pleasure_experiments.code import experiment_progress as progress  # noqa: E402
-from pleasure_experiments.code.qc_plots import (  # noqa: E402
+from pleasure_experiments.code.common import experiment_progress as progress  # noqa: E402
+from pleasure_experiments.code.monitoring.qc_plots import (  # noqa: E402
     COLORS,
     current_phase,
     excitement_panel,
+    PILOT_PHASES,
+    LATER_PHASES,
     later_panel,
     parse_time,
+    pilot_condition_panel,
+    pilot_summary_lines,
     summary_lines,
     threshold_panel,
 )
@@ -118,10 +127,13 @@ def table_cells(row):
 
 # ------------------------------------------------------------------ window --
 class Monitor(QtWidgets.QMainWindow):
-    def __init__(self, subject):
+    def __init__(self, subject, pilot=False):
         super().__init__()
         self.subject = subject
-        self.setWindowTitle(f"Experimenter monitor - sub-{subject} (participant never sees this)")
+        self.pilot = pilot
+        what = "duration pilot" if pilot else "experiment"
+        self.setWindowTitle(f"Experimenter monitor ({what}) - sub-{subject} "
+                            "(participant never sees this)")
         self.resize(1700, 1000)
         self._mtimes = None
 
@@ -145,12 +157,17 @@ class Monitor(QtWidgets.QMainWindow):
         left.addWidget(self.excitement_canvas, 2)
         left.addWidget(self.later_canvas, 3)
 
-        # right: thresholds and summary
+        # right: thresholds and summary (pilot: VAS per condition and summary)
         self.side_fig = Figure(figsize=(6, 6.2), tight_layout=True)
-        grid = self.side_fig.add_gridspec(3, 1, height_ratios=[1, 1, 1.2])
-        self.annoy_ax = self.side_fig.add_subplot(grid[0])
-        self.pleasure_ax = self.side_fig.add_subplot(grid[1])
-        self.text_ax = self.side_fig.add_subplot(grid[2])
+        if pilot:
+            grid = self.side_fig.add_gridspec(2, 1, height_ratios=[1, 1.2])
+            self.condition_ax = self.side_fig.add_subplot(grid[0])
+            self.text_ax = self.side_fig.add_subplot(grid[1])
+        else:
+            grid = self.side_fig.add_gridspec(3, 1, height_ratios=[1, 1, 1.2])
+            self.annoy_ax = self.side_fig.add_subplot(grid[0])
+            self.pleasure_ax = self.side_fig.add_subplot(grid[1])
+            self.text_ax = self.side_fig.add_subplot(grid[2])
         self.side_canvas = FigureCanvasQTAgg(self.side_fig)
 
         plots = QtWidgets.QHBoxLayout()
@@ -198,21 +215,27 @@ class Monitor(QtWidgets.QMainWindow):
             return  # nothing new written
         self._mtimes = mtimes
         data = progress.load(self.subject)
+        stage_tables = progress.PILOT_STAGE_TABLES if self.pilot else progress.STAGE_TABLES
         self.phase.setText(f"sub-{self.subject}   |   last written: "
-                           f"{current_phase(self.subject)}")
-        threshold_panel(self.annoy_ax, data["annoyance"],
-                        "Annoyance threshold (filled = annoying)", "Annoying", COLORS[1000])
-        threshold_panel(self.pleasure_ax, data["pleasure"],
-                        "Pleasure threshold (filled = pleasure, x = painful)", "Pleasure",
-                        COLORS[1])
+                           f"{current_phase(self.subject, stage_tables)}")
+        if self.pilot:
+            pilot_condition_panel(self.condition_ax, data)
+            lines = pilot_summary_lines(data)
+        else:
+            threshold_panel(self.annoy_ax, data["annoyance"],
+                            "Annoyance threshold (filled = annoying)", "Annoying", COLORS[1000])
+            threshold_panel(self.pleasure_ax, data["pleasure"],
+                            "Pleasure threshold (filled = pleasure, x = painful)", "Pleasure",
+                            COLORS[1])
+            lines = summary_lines(data)
         self.text_ax.clear()
         self.text_ax.axis("off")
-        self.text_ax.text(0, 1, "\n".join(summary_lines(data)), va="top",
+        self.text_ax.text(0, 1, "\n".join(lines), va="top",
                           family="monospace", fontsize=8, transform=self.text_ax.transAxes)
         self.side_canvas.draw_idle()
         excitement_panel(self.excitement_ax, data["arousal"])
         self.excitement_canvas.draw_idle()
-        later_panel(self.later_ax, data)
+        later_panel(self.later_ax, data, PILOT_PHASES if self.pilot else LATER_PHASES)
         self.later_canvas.draw_idle()
         self.fill_table(data["timing"])
 
@@ -229,11 +252,12 @@ class Monitor(QtWidgets.QMainWindow):
 
 
 def main():
-    if len(sys.argv) < 2:
-        raise SystemExit("Usage: python qc_monitor.py <participant>")
+    args = [a for a in sys.argv[1:] if a != "--pilot"]
+    if not args:
+        raise SystemExit("Usage: python code/monitoring/qc_monitor.py <participant> [--pilot]")
     os.chdir(HERE)
     app = QtWidgets.QApplication(sys.argv)
-    window = Monitor(sys.argv[1])
+    window = Monitor(args[0], pilot="--pilot" in sys.argv[1:])
     window.show()
     sys.exit(app.exec())
 

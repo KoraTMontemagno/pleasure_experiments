@@ -37,7 +37,7 @@ class ParticipantControlsTests(unittest.TestCase):
         )
         psychopy.visual = types.SimpleNamespace(TextStim=FakeStim)
         psychopy_fun = types.ModuleType(
-            "pleasure_experiments.code.psychopy_fun"
+            "pleasure_experiments.code.common.psychopy_fun"
         )
         psychopy_fun.TEXT_COLOR = (226, 216, 206)
         psychopy_fun.font_type = "Test Font"
@@ -57,10 +57,10 @@ class ParticipantControlsTests(unittest.TestCase):
                     sys.modules,
                     {
                         "psychopy": psychopy,
-                        "pleasure_experiments.code.psychopy_fun": psychopy_fun,
+                        "pleasure_experiments.code.common.psychopy_fun": psychopy_fun,
                     },
                 ):
-                    from pleasure_experiments.code.participant_controls import (
+                    from pleasure_experiments.code.common.participant_controls import (
                         ParticipantControls,
                     )
 
@@ -125,7 +125,7 @@ class ParticipantControlsTests(unittest.TestCase):
         )
 
     def test_practice_pause_ignores_e(self):
-        from pleasure_experiments.code.participant_controls import (
+        from pleasure_experiments.code.common.participant_controls import (
             ParticipantControls,
         )
 
@@ -144,7 +144,7 @@ class ParticipantControlsTests(unittest.TestCase):
         self.assertEqual(key_calls, [{"keyList": ["s", "escape"]}])
 
     def test_e_can_be_cancelled_on_confirmation_screen(self):
-        from pleasure_experiments.code.participant_controls import (
+        from pleasure_experiments.code.common.participant_controls import (
             ParticipantControls,
         )
 
