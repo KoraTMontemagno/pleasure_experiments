@@ -1,0 +1,43 @@
+{   
+    "duration": 1.5,
+    "jitter_response": 1.5,
+    "jitter_wait":1.5,
+    "min_ISI": 10,
+    "ISI_jitter": 1,
+
+    "habituation": 5,
+
+    "pleasure_pipeline": {
+        "annoyance_ntrials": 15,
+        "pleasure_ntrials": 20,
+        "minimum_intensity": 0.1,
+        "maximum_intensity": 1.0,
+        "intensity_step": 0.05,
+        "validation_adjustment_step": 0.1,
+        "automatic_mode": true,
+        "practice": true,
+        "arousal_every_n_trials": 5,
+        "language": "it",
+        "safety_margin_sd": 1.0,
+        "final_trials_per_intensity": 25,
+        "final_break_interval": 10
+    },
+
+    "breaks": {
+        "min_seconds": 30,
+        "max_seconds": 180
+    },
+
+    "free_stimulation": {
+        "enabled": true,
+        "steps_to_maximum": 150,
+        "maximum_intensity": 1.0
+    },
+
+    "duration_pilot": {
+        "intensities": [0.3, 0.6, 0.9],
+        "durations": [0.5, 1.5, 2.5],
+        "trials_per_condition": 10,
+        "habituation_trials": 5
+    }
+}
